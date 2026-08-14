@@ -1,0 +1,11 @@
+# Azure App Service's Oryx builder uses this file for native Python deployment.
+# Keep runtime ranges aligned with pyproject.toml, including the Azure extra.
+azure-ai-documentintelligence>=1.0,<2
+azure-identity>=1.23,<2
+azure-monitor-opentelemetry>=1.8.6,<2
+fastapi>=0.116,<1
+jinja2>=3.1,<4
+openai>=1.100,<3
+pillow>=11,<13
+python-multipart>=0.0.20,<1
+uvicorn[standard]>=0.35,<1

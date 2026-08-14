@@ -1,0 +1,8 @@
+name: ttb-label-verifier
+metadata:
+  template: ttb-label-verifier@0.1.0
+services:
+  web:
+    project: .
+    language: py
+    host: appservice

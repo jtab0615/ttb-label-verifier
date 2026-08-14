@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.git
+.github
+.local
+.pytest_cache
+.ruff_cache
+.venv
+__pycache__
+artifacts/generated
+docs
+infra
+scripts
+tests
+*.egg-info
+*.log

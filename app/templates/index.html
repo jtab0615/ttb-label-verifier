@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Human-in-the-loop alcohol label verification prototype">
+    <title>TTB Label Verifier</title>
+    <link rel="icon" href="{{ favicon_url }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ styles_url }}">
+    <script src="{{ script_url }}" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="wordmark" aria-label="TTB Label Verifier">
+          <span class="wordmark-mark" aria-hidden="true">✓</span>
+          <span>TTB Label Verifier</span>
+        </div>
+        <span class="prototype-badge">Decision-support prototype</span>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <section class="hero" aria-labelledby="page-title">
+        <p class="eyebrow">Alcohol label review</p>
+        <h1 id="page-title">Compare the application with the label.</h1>
+        <p class="hero-copy">
+          Enter the application values and upload one label. The verifier shows what matches,
+          what differs, and what needs a person to confirm.
+        </p>
+        <div class="notice" role="note">
+          This tool supports review. It does not approve a label or replace an agent's judgment.
+        </div>
+      </section>
+
+      {% if error %}
+      <section
+        class="alert alert-error"
+        role="alert"
+        tabindex="-1"
+        aria-labelledby="error-title"
+        aria-describedby="error-guidance"
+        data-error-alert
+      >
+        <strong id="error-title">{{ error.title }}</strong>
+        <span>{{ error.message }}</span>
+        <p id="error-guidance" class="alert-guidance">{{ error.guidance }}</p>
+      </section>
+      {% endif %}
+
+      <section class="workspace" aria-label="Label review workspace">
+        <div class="panel form-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="step-label">Step 1</p>
+              <h2>Application values</h2>
+              <p class="form-guidance">Complete every field below. Country of origin is needed only for imported products.</p>
+            </div>
+            <div class="sample-scenarios" aria-label="Example verification results">
+              <span>No upload needed — try an example</span>
+              <div class="sample-actions">
+                {% for slug, label in sample_scenarios %}
+                <form action="/sample" method="post">
+                  <button
+                    type="submit"
+                    name="case_slug"
+                    value="{{ slug }}"
+                    class="button button-secondary button-compact"
+                  >{{ label }}</button>
+                </form>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+
+          <form action="/verify" method="post" enctype="multipart/form-data" data-review-form>
+            <div class="field-grid">
+              <label class="field field-wide">
+                <span>Beverage type</span>
+                <select name="beverage_type" required>
+                  {% set selected_beverage = application.beverage_type if application else '' %}
+                  <option value="">Select one</option>
+                  {% for beverage in ['Distilled spirits', 'Wine', 'Malt beverage'] %}
+                  <option value="{{ beverage }}" {% if selected_beverage == beverage %}selected{% endif %}>
+                    {{ beverage }}
+                  </option>
+                  {% endfor %}
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Brand name</span>
+                <input name="brand_name" required value="{{ application.brand_name if application else '' }}" placeholder="OLD TOM DISTILLERY">
+              </label>
+
+              <label class="field">
+                <span>Class or type</span>
+                <input name="class_type" required value="{{ application.class_type if application else '' }}" placeholder="Kentucky Straight Bourbon Whiskey">
+              </label>
+
+              <label class="field">
+                <span>Alcohol content</span>
+                <input name="alcohol_content" required value="{{ application.alcohol_content if application else '' }}" placeholder="45%">
+                <small>Enter percent alcohol by volume.</small>
+              </label>
+
+              <label class="field">
+                <span>Net contents</span>
+                <input name="net_contents" required value="{{ application.net_contents if application else '' }}" placeholder="750 mL">
+              </label>
+
+              <label class="field">
+                <span>Producer or bottler</span>
+                <input name="producer_name" required value="{{ application.producer_name if application else '' }}" placeholder="Old Tom Distilling Company">
+              </label>
+
+              <label class="field">
+                <span>Producer address</span>
+                <input name="producer_address" required value="{{ application.producer_address if application else '' }}" placeholder="Louisville, Kentucky">
+              </label>
+
+              <label class="field field-wide">
+                <span>Country of origin <em>imported products only</em></span>
+                <input name="country_of_origin" value="{{ application.country_of_origin if application else '' }}" placeholder="Leave blank if the product is domestic">
+              </label>
+            </div>
+
+            <div class="upload-section">
+              <p class="step-label">Step 2</p>
+              <label class="upload-box">
+                <span class="upload-title">Choose the label artwork</span>
+                <span id="upload-help" class="upload-help">PNG, JPEG, WebP, or PDF · maximum 10 MB</span>
+                <input
+                  type="file"
+                  name="label_file"
+                  accept=".png,.jpg,.jpeg,.webp,.pdf,image/png,image/jpeg,image/webp,application/pdf"
+                  aria-describedby="upload-help upload-status"
+                  data-upload-input
+                  required
+                >
+                <span
+                  id="upload-status"
+                  class="upload-status"
+                  data-upload-status
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                >
+                  No file selected yet. The review starts only after a supported file is chosen.
+                </span>
+              </label>
+            </div>
+
+            <button type="submit" class="button button-primary button-review">Review label</button>
+            <div
+              class="progress"
+              data-progress
+              hidden
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              <span class="spinner" aria-hidden="true"></span>
+              <div class="progress-copy">
+                <strong data-progress-title>Starting the review…</strong>
+                <span data-progress-detail>The file is checked first, then the label-reading services compare the supported fields.</span>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <aside class="panel guidance-panel" aria-labelledby="review-checks-title">
+          <p class="step-label">What this review checks</p>
+          <h2 id="review-checks-title">Clear evidence for each decision</h2>
+          <ul class="check-list">
+            <li><span aria-hidden="true">Aa</span>Human-equivalent names and descriptions</li>
+            <li><span aria-hidden="true">%</span>Alcohol content and proof equivalence</li>
+            <li><span aria-hidden="true">mL</span>Net contents across supported units</li>
+            <li><span aria-hidden="true">§</span>Exact federal warning text and supported formatting</li>
+          </ul>
+          <div class="guidance-note">
+            <strong>Uncertain evidence is never passed automatically.</strong>
+            The tool asks for human review when extraction confidence or formatting evidence is incomplete.
+          </div>
+        </aside>
+      </section>
+
+      {% if report %}
+      <section class="results" aria-labelledby="results-title" tabindex="-1" data-results>
+        <div class="results-heading status-{{ report.overall_status.value }}">
+          <div class="status-icon" aria-hidden="true">
+            {% if report.overall_status.value == 'match' %}✓{% elif report.overall_status.value == 'mismatch' %}!{% else %}?{% endif %}
+          </div>
+          <div>
+            <p class="eyebrow">Verification result</p>
+            <h2 id="results-title">{{ report.overall_status.label }}</h2>
+            <p>{{ report.summary }}</p>
+          </div>
+          <dl class="result-meta">
+            <div><dt>Evidence source</dt><dd>{{ report.extraction_source }}</dd></div>
+            <div><dt>Comparison time</dt><dd>{{ report.elapsed_ms }} ms</dd></div>
+            {% for timing in report.service_timings %}
+            <div><dt>{{ timing.label }}</dt><dd>{{ timing.elapsed_ms }} ms</dd></div>
+            {% endfor %}
+          </dl>
+        </div>
+
+        {% if sample_used %}
+        <p class="sample-explanation">
+          {% if sample_slug == 'different-brand' %}
+          This example intentionally changes the consumer-facing brand while the other supported
+          fields remain aligned, producing a clear mismatch without implying a regulatory decision.
+          {% elif sample_slug == 'low-confidence' %}
+          This example intentionally lowers extraction confidence. Similar-looking semantic fields
+          stay in human review because uncertain evidence is never passed automatically.
+          {% else %}
+          The sample intentionally uses harmless presentation differences such as capitalization,
+          company abbreviation, and equivalent volume units. Ambiguous abbreviations remain for human review.
+          {% endif %}
+        </p>
+        {% endif %}
+
+        {% if report.has_partial_cloud_evidence %}
+        <div class="alert alert-warning" role="status">
+          <strong>Partial cloud evidence</strong>
+          <span>One label-reading service did not finish. Only completed evidence is shown, and unresolved fields require manual review.</span>
+          <p class="alert-guidance">Submit again later for a full comparison, or inspect every unresolved field manually.</p>
+        </div>
+        {% endif %}
+
+        <div class="result-list">
+          {% for result in report.results %}
+          <article class="result-card status-{{ result.status.value }}">
+            <div class="result-card-heading">
+              <h3>{{ result.label }}</h3>
+              <span class="status-pill">
+                <span aria-hidden="true">{% if result.status.value == 'match' %}✓{% elif result.status.value == 'mismatch' %}!{% elif result.status.value == 'review' %}?{% else %}—{% endif %}</span>
+                {{ result.status.label }}
+              </span>
+            </div>
+            <div class="comparison-grid">
+              <div><span>Application or requirement</span><p>{{ result.expected }}</p></div>
+              <div><span>Found on label</span><p>{{ result.found }}</p></div>
+            </div>
+            <p class="result-explanation">{{ result.explanation }}</p>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+    </main>
+
+    <footer>
+      Prototype decision support · Results require human review · No data is intentionally retained
+    </footer>
+  </body>
+</html>
